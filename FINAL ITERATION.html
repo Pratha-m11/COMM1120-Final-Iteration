@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedConnect – Healthcare Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ── PAGE SHELL ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #080f1e;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background-image:
+      radial-gradient(ellipse 60% 55% at 70% 20%, rgba(0,180,216,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(201,168,76,0.05) 0%, transparent 70%);
+  }
+
+  /* ── PHONE FRAME ── */
+  .phone-frame {
+    position: relative;
+    width: 390px;
+    flex-shrink: 0;
+    background: #0d1117;
+    border-radius: 54px;
+    border: 2px solid rgba(255,255,255,0.12);
+    box-shadow:
+      0 0 0 1px rgba(0,0,0,0.6),
+      0 40px 120px rgba(0,0,0,0.8),
+      0 0 80px rgba(0,180,216,0.06),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+
+  /* Side buttons */
+  .phone-frame::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: 130px;
+    width: 4px;
+    height: 34px;
+    background: #1a2535;
+    border-radius: 3px 0 0 3px;
+    box-shadow: 0 50px 0 #1a2535, 0 100px 0 #1a2535;
+  }
+  .phone-frame::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: 180px;
+    width: 4px;
+    height: 68px;
+    background: #1a2535;
+    border-radius: 0 3px 3px 0;
+  }
+
+  /* Status bar */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 28px 6px;
+    background: rgba(10,16,28,0.98);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+    letter-spacing: 0.02em;
+    position: relative;
+    z-index: 50;
+  }
+  .status-time { font-size: 0.88rem; font-weight: 700; }
+  .status-icons { display: flex; gap: 6px; align-items: center; font-size: 0.7rem; }
+
+  /* Dynamic island */
+  .dynamic-island {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 34px;
+    background: #000;
+    border-radius: 20px;
+    z-index: 60;
+  }
+
+  /* Phone screen — scrollable content area */
+  .phone-screen {
+    height: 790px;
+    overflow: hidden;
+    position: relative;
+    background: #0a1628;
+  }
+
+  /* ══════════════════════════════════════ APP VARS */
+  :root {
+    --navy: #0a1628;
+    --navy-mid: #112240;
+    --navy-light: #1a3358;
+    --teal: #00b4d8;
+    --teal-light: #90e0ef;
+    --teal-glow: rgba(0,180,216,0.18);
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --white: #f8faff;
+    --off-white: #e8eef8;
+    --text-muted: #8899bb;
+    --card-bg: rgba(17,34,64,0.90);
+    --border: rgba(0,180,216,0.18);
+    --radius: 14px;
+  }
+
+  /* ── PAGES ── */
+  .page {
+    display: none;
+    height: 790px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    animation: fadeIn 0.4s ease;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .page::-webkit-scrollbar { display: none; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── APP NAV ── */
+  .app-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: rgba(10,22,40,0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--teal-light);
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+  .nav-logo span { color: var(--gold); }
+
+  .btn-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--teal-glow);
+    color: var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 1.1rem;
+    transition: all 0.18s;
+  }
+  .btn-icon:hover { background: rgba(0,180,216,0.28); }
+
+  /* ── HERO BG ── */
+  .hero-bg-inner {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 80% 40% at 80% 10%, rgba(0,180,216,0.10) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 10% 90%, rgba(201,168,76,0.06) 0%, transparent 70%);
+  }
+
+  /* ── HOME PAGE ── */
+  #home { position: relative; }
+  .home-hero {
+    text-align: center;
+    padding: 24px 20px 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .home-hero .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .home-hero h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.55rem;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--white);
+    margin-bottom: 10px;
+  }
+  .home-hero h1 em { font-style: italic; color: var(--teal-light); }
+  .home-hero p {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* ── BODY SECTION ── */
+  .body-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 16px 24px;
+    position: relative;
+    z-index: 1;
+    gap: 20px;
+  }
+  .body-diagram-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+  .body-hint {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .body-hint::before { content: '◎'; color: var(--teal); font-size: 0.65rem; }
+
+  #body-svg { cursor: pointer; filter: drop-shadow(0 0 24px rgba(0,180,216,0.12)); }
+  #body-svg .body-part {
+    fill: rgba(0,180,216,0.10);
+    stroke: rgba(0,180,216,0.35);
+    stroke-width: 1.5;
+    transition: fill 0.22s, stroke 0.22s, filter 0.22s;
+    cursor: pointer;
+  }
+  #body-svg .body-part:hover, #body-svg .body-part:active {
+    fill: rgba(0,180,216,0.30);
+    stroke: var(--teal);
+    filter: drop-shadow(0 0 8px rgba(0,180,216,0.55));
+  }
+  #body-svg .body-outline {
+    fill: rgba(17,34,64,0.6);
+    stroke: rgba(0,180,216,0.22);
+    stroke-width: 1.5;
+  }
+  .body-tooltip {
+    position: absolute;
+    background: var(--navy-mid);
+    border: 1px solid var(--teal);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 0.75rem;
+    color: var(--teal-light);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s;
+    white-space: nowrap;
+    z-index: 10;
+    font-weight: 500;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+
+  /* LEGEND */
+  .body-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--off-white);
+  }
+  .legend-item:hover, .legend-item:active {
+    border-color: var(--teal);
+    background: rgba(0,180,216,0.10);
+  }
+  .legend-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--teal-glow);
+    border: 1.5px solid var(--teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  /* ── BOOKING PAGE ── */
+  #booking { position: relative; z-index: 1; }
+  .booking-container { padding: 20px 16px 80px; }
+  .booking-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .specialist-icon {
+    width: 54px; height: 54px;
+    border-radius: 14px;
+    background: var(--teal-glow);
+    border: 1.5px solid var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; flex-shrink: 0;
+  }
+  .booking-header-text h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem; font-weight: 500; color: var(--white); margin-bottom: 4px;
+  }
+  .booking-header-text p { color: var(--text-muted); font-size: 0.75rem; line-height: 1.55; }
+  .booking-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(0,180,216,0.12); border: 1px solid var(--teal);
+    border-radius: 20px; padding: 2px 10px; font-size: 0.68rem;
+    color: var(--teal-light); margin-top: 6px; font-weight: 500;
+  }
+  .booking-badge::before { content: '●'; font-size: 0.5rem; color: #4ade80; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    backdrop-filter: blur(10px);
+    margin-bottom: 12px;
+  }
+  .card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem; font-weight: 500; color: var(--teal-light);
+    margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* CALENDAR */
+  .calendar-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .calendar-nav button {
+    background: var(--teal-glow); border: 1px solid var(--border);
+    color: var(--teal); border-radius: 7px; width: 28px; height: 28px;
+    cursor: pointer; font-size: 1rem; transition: all 0.18s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .calendar-nav button:hover { background: var(--teal); color: var(--navy); }
+  .calendar-nav .month-label { font-weight: 500; font-size: 0.88rem; color: var(--white); }
+  .calendar-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 3px; text-align: center;
+  }
+  .cal-day-label {
+    font-size: 0.65rem; color: var(--text-muted); padding: 3px 0;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .cal-day {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    border-radius: 7px; font-size: 0.75rem; cursor: pointer;
+    transition: all 0.18s; border: 1px solid transparent; color: var(--off-white);
+  }
+  .cal-day:hover:not(.empty):not(.past), .cal-day:active:not(.empty):not(.past) {
+    background: var(--teal-glow); border-color: var(--teal); color: var(--teal-light);
+  }
+  .cal-day.available { background: rgba(0,180,216,0.08); border-color: rgba(0,180,216,0.25); }
+  .cal-day.selected { background: var(--teal) !important; color: var(--navy) !important; font-weight: 600; border-color: var(--teal) !important; }
+  .cal-day.today { border-color: var(--gold); color: var(--gold-light); }
+  .cal-day.past { opacity: 0.3; cursor: default; }
+  .cal-day.empty { cursor: default; }
+
+  /* TIME SLOTS */
+  .slots-wrap { margin-top: 4px; }
+  .slots-header { font-size: 0.73rem; color: var(--text-muted); margin-bottom: 10px; }
+  .slots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .slot {
+    padding: 8px 10px; border-radius: 8px; text-align: center;
+    border: 1px solid var(--border); font-size: 0.76rem;
+    cursor: pointer; transition: all 0.18s; color: var(--off-white);
+    background: rgba(255,255,255,0.03);
+  }
+  .slot:hover, .slot:active { border-color: var(--teal); background: var(--teal-glow); color: var(--teal-light); }
+  .slot.selected { background: var(--teal); color: var(--navy); font-weight: 600; border-color: var(--teal); }
+  .slot.booked { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
+
+  /* DOCTOR PROFILE */
+  .doctor-profile { display: flex; gap: 12px; margin-bottom: 16px; align-items: center; }
+  .doctor-avatar {
+    width: 50px; height: 50px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--teal-glow), rgba(201,168,76,0.15));
+    border: 2px solid var(--teal); display: flex; align-items: center;
+    justify-content: center; font-size: 1.3rem; flex-shrink: 0;
+  }
+  .doctor-info h4 { font-weight: 600; font-size: 0.88rem; margin-bottom: 2px; }
+  .doctor-info p { font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
+  .doctor-rating { display: flex; gap: 2px; color: var(--gold); font-size: 0.78rem; margin-top: 3px; }
+
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  .info-row { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 7px; }
+  .info-row .label { color: var(--text-muted); }
+  .info-row .value { font-weight: 500; color: var(--white); }
+  .info-row .value.teal { color: var(--teal-light); }
+
+  .confirm-btn {
+    width: 100%; margin-top: 14px; padding: 13px;
+    background: linear-gradient(135deg, var(--teal), #0096c7);
+    border: none; border-radius: 10px; color: var(--navy);
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: all 0.22s;
+    letter-spacing: 0.02em;
+  }
+  .confirm-btn:hover { box-shadow: 0 6px 22px rgba(0,180,216,0.35); }
+  .confirm-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ── SYMPTOM MODAL ── */
+  .symptom-overlay {
+    display: none; position: absolute; inset: 0; z-index: 200;
+    background: rgba(5,12,25,0.90); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+    border-radius: 0;
+  }
+  .symptom-overlay.show { display: flex; }
+  .symptom-card {
+    background: var(--navy-mid); border: 1px solid var(--teal);
+    border-radius: 18px; padding: 22px 18px; width: 92%;
+    max-height: 88%;
+    overflow-y: auto;
+    animation: fadeIn 0.3s ease; box-shadow: 0 0 50px rgba(0,180,216,0.16);
+    scrollbar-width: none;
+  }
+  .symptom-card::-webkit-scrollbar { display: none; }
+  .symptom-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 5px; }
+  .symptom-region-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--teal-glow); border: 1.5px solid var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; flex-shrink: 0;
+  }
+  .symptom-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem; font-weight: 500; color: var(--white);
+  }
+  .symptom-card .sub { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 18px; margin-top: 3px; }
+  .symptom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+  .symptom-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    color: var(--off-white); cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.78rem;
+    font-weight: 500; transition: all 0.2s; text-align: left;
+  }
+  .symptom-btn:hover, .symptom-btn:active {
+    border-color: var(--teal); background: var(--teal-glow); color: var(--teal-light);
+  }
+  .symptom-btn.selected { border-color: var(--teal); background: rgba(0,180,216,0.18); color: var(--teal-light); }
+  .symptom-btn .s-icon { font-size: 1.1rem; flex-shrink: 0; }
+  .symptom-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Buttons */
+  .btn-outline {
+    padding: 8px 16px; border-radius: 8px;
+    border: 1.5px solid var(--teal); color: var(--teal);
+    background: transparent; font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.22s;
+  }
+  .btn-outline:hover { background: var(--teal-glow); color: var(--teal-light); }
+  .btn-solid {
+    padding: 8px 16px; border-radius: 8px;
+    background: var(--teal); color: var(--navy);
+    border: none; font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.22s;
+  }
+  .btn-solid:hover { background: var(--teal-light); }
+
+  /* Toast */
+  .toast {
+    position: absolute; bottom: 20px; left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: linear-gradient(135deg, #0a2540, #0d2f50);
+    border: 1px solid var(--teal); border-radius: 10px;
+    padding: 10px 18px; color: var(--teal-light);
+    font-size: 0.8rem; font-weight: 500; z-index: 999;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+    display: flex; align-items: center; gap: 8px;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast::before {
+    content: '✓'; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--teal); color: var(--navy);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; font-weight: 700; flex-shrink: 0;
+  }
+
+  /* Confirmation overlay */
+  .overlay {
+    display: none; position: absolute; inset: 0; z-index: 200;
+    background: rgba(5,12,25,0.88); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .overlay-card {
+    background: var(--navy-mid); border: 1px solid var(--teal);
+    border-radius: 18px; padding: 30px 22px; width: 88%;
+    text-align: center; animation: fadeIn 0.35s ease;
+    box-shadow: 0 0 50px rgba(0,180,216,0.14);
+  }
+  .overlay-icon {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: var(--teal-glow); border: 2.5px solid var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; margin: 0 auto 16px;
+  }
+  .overlay-card h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; margin-bottom: 8px; color: var(--white); }
+  .overlay-card p { color: var(--text-muted); font-size: 0.8rem; line-height: 1.6; margin-bottom: 20px; }
+  .overlay-btns { display: flex; gap: 10px; justify-content: center; }
+
+  /* Home indicator bar */
+  .home-indicator {
+    height: 32px;
+    background: rgba(10,16,28,0.98);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 50;
+  }
+  .home-indicator-bar {
+    width: 130px; height: 5px;
+    background: rgba(255,255,255,0.22);
+    border-radius: 3px;
+  }
+
+  /* Back button */
+  .back-btn-wrap { padding: 4px 0 0; }
+
+  /* ── AUTH PAGE ── */
+  #auth {
+    background: var(--navy);
+    min-height: 790px;
+    display: none;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  #auth.active { display: flex; }
+
+  .auth-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,180,216,0.18) 0%, transparent 65%),
+      radial-gradient(ellipse 60% 40% at 10% 100%, rgba(201,168,76,0.08) 0%, transparent 60%);
+  }
+  .auth-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: radial-gradient(circle, rgba(0,180,216,0.05) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .auth-top {
+    position: relative; z-index: 1;
+    padding: 52px 28px 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .auth-logo-mark {
+    width: 64px; height: 64px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(0,180,216,0.25), rgba(0,180,216,0.08));
+    border: 1.5px solid rgba(0,180,216,0.45);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    margin: 0 auto 18px;
+    box-shadow: 0 0 40px rgba(0,180,216,0.2);
+  }
+  .auth-logo-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem; font-weight: 600;
+    color: var(--teal-light); letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .auth-logo-text span { color: var(--gold); }
+  .auth-tagline {
+    font-size: 0.75rem; color: var(--text-muted);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  .auth-card {
+    position: relative; z-index: 1;
+    background: rgba(17,34,64,0.75);
+    border: 1px solid var(--border);
+    border-radius: 24px 24px 0 0;
+    backdrop-filter: blur(16px);
+    padding: 28px 24px 40px;
+    flex: 1;
+    margin-top: auto;
+  }
+
+  /* Tab switcher */
+  .auth-tabs {
+    display: flex;
+    background: rgba(10,22,40,0.6);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 24px;
+  }
+  .auth-tab {
+    flex: 1; padding: 9px;
+    text-align: center;
+    font-size: 0.82rem; font-weight: 600;
+    color: var(--text-muted);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.22s;
+    border: none; background: transparent;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .auth-tab.active {
+    background: var(--teal);
+    color: var(--navy);
+    box-shadow: 0 2px 12px rgba(0,180,216,0.3);
+  }
+
+  /* Google button */
+  .google-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 13px 16px;
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.14);
+    border-radius: 12px;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.22s;
+    margin-bottom: 18px;
+    letter-spacing: 0.01em;
+  }
+  .google-btn:hover {
+    background: rgba(255,255,255,0.10);
+    border-color: rgba(255,255,255,0.25);
+    transform: translateY(-1px);
+  }
+  .google-btn:active { transform: translateY(0); }
+  .google-icon {
+    width: 20px; height: 20px; flex-shrink: 0;
+  }
+
+  /* Divider */
+  .auth-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .auth-divider::before, .auth-divider::after {
+    content: ''; flex: 1;
+    height: 1px; background: var(--border);
+  }
+  .auth-divider span {
+    font-size: 0.72rem; color: var(--text-muted);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  /* Input fields */
+  .auth-field {
+    position: relative; margin-bottom: 12px;
+  }
+  .auth-field label {
+    display: block;
+    font-size: 0.72rem; font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .auth-input {
+    width: 100%;
+    padding: 13px 16px;
+    background: rgba(10,22,40,0.7);
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .auth-input::placeholder { color: rgba(136,153,187,0.55); }
+  .auth-input:focus {
+    border-color: var(--teal);
+    background: rgba(0,180,216,0.05);
+    box-shadow: 0 0 0 3px rgba(0,180,216,0.1);
+  }
+
+  /* Name row for signup */
+  .auth-name-row { display: flex; gap: 10px; }
+  .auth-name-row .auth-field { flex: 1; }
+
+  /* Submit button */
+  .auth-submit {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--teal), #0096c7);
+    border: none; border-radius: 12px;
+    color: var(--navy);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem; font-weight: 700;
+    cursor: pointer; transition: all 0.22s;
+    letter-spacing: 0.02em;
+    margin-top: 6px;
+    box-shadow: 0 4px 20px rgba(0,180,216,0.25);
+  }
+  .auth-submit:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 28px rgba(0,180,216,0.38);
+  }
+
+  .auth-footer {
+    text-align: center; margin-top: 16px;
+    font-size: 0.73rem; color: var(--text-muted);
+  }
+  .auth-footer a {
+    color: var(--teal-light); cursor: pointer;
+    text-decoration: none; font-weight: 500;
+  }
+  .auth-footer a:hover { text-decoration: underline; }
+
+  /* Panel toggle */
+  .auth-panel { display: none; }
+  .auth-panel.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════ PHONE -->
+<div class="phone-frame">
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span class="status-time">9:41</span>
+    <div class="dynamic-island"></div>
+    <div class="status-icons">
+      <span>●●●</span>
+      <span>WiFi</span>
+      <span>🔋</span>
+    </div>
+  </div>
+
+  <!-- Screen -->
+  <div class="phone-screen">
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <!-- CONFIRMATION OVERLAY -->
+    <div class="overlay" id="overlay">
+      <div class="overlay-card">
+        <div class="overlay-icon">🗓️</div>
+        <h3>Appointment Confirmed!</h3>
+        <p id="overlay-msg">Your appointment has been successfully booked. A confirmation has been sent to your email.</p>
+        <div class="overlay-btns">
+          <button class="btn-outline" onclick="closeOverlay()">Close</button>
+          <button class="btn-solid" onclick="showPage('home')">Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SYMPTOM MODAL -->
+    <div class="symptom-overlay" id="symptom-overlay">
+      <div class="symptom-card">
+        <div class="symptom-card-header">
+          <div class="symptom-region-icon" id="sym-icon">❤️</div>
+          <div>
+            <h3 id="sym-title">Heart</h3>
+            <div class="sub">Step 2 of 2 — What kind of issue are you experiencing?</div>
+          </div>
+        </div>
+        <div class="symptom-grid" id="symptom-grid"></div>
+        <div class="symptom-actions">
+          <button class="btn-outline" onclick="closeSymptomModal()">Cancel</button>
+          <button class="btn-solid" id="sym-continue-btn" onclick="continueToBooking()" disabled>Continue →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ AUTH PAGE -->
+    <div id="auth" class="page active">
+      <div class="auth-bg"></div>
+
+      <!-- Branding top -->
+      <div class="auth-top">
+        <div class="auth-logo-mark">🩺</div>
+        <div class="auth-logo-text">Med<span>Connect</span></div>
+        <div class="auth-tagline">Your health, our priority</div>
+      </div>
+
+      <!-- Auth card -->
+      <div class="auth-card">
+
+        <!-- Tab switcher -->
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tab-signin" onclick="switchTab('signin')">Sign In</button>
+          <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+        </div>
+
+        <!-- Google button (shared) -->
+        <button class="google-btn" onclick="authWithGoogle()">
+          <svg class="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          Continue with Google
+        </button>
+
+        <!-- Divider -->
+        <div class="auth-divider"><span>or</span></div>
+
+        <!-- SIGN IN panel -->
+        <div class="auth-panel active" id="panel-signin">
+          <div class="auth-field">
+            <label>Email</label>
+            <input class="auth-input" type="email" placeholder="you@example.com" id="signin-email" oninput="checkSigninReady()"/>
+          </div>
+          <div class="auth-field">
+            <label>Password</label>
+            <input class="auth-input" type="password" placeholder="••••••••" id="signin-password" oninput="checkSigninReady()"/>
+          </div>
+          <button class="auth-submit" id="signin-submit" onclick="doAuth()" disabled>Sign In</button>
+          <div class="auth-footer">
+            Don't have an account? <a onclick="switchTab('signup')">Sign up</a>
+          </div>
+        </div>
+
+        <!-- SIGN UP panel -->
+        <div class="auth-panel" id="panel-signup">
+          <div class="auth-name-row">
+            <div class="auth-field">
+              <label>First Name</label>
+              <input class="auth-input" type="text" placeholder="Jane" id="signup-first" oninput="checkSignupReady()"/>
+            </div>
+            <div class="auth-field">
+              <label>Last Name</label>
+              <input class="auth-input" type="text" placeholder="Smith" id="signup-last" oninput="checkSignupReady()"/>
+            </div>
+          </div>
+          <div class="auth-field">
+            <label>Email</label>
+            <input class="auth-input" type="email" placeholder="you@example.com" id="signup-email" oninput="checkSignupReady()"/>
+          </div>
+          <div class="auth-field">
+            <label>Password</label>
+            <input class="auth-input" type="password" placeholder="Create a password" id="signup-password" oninput="checkSignupReady()"/>
+          </div>
+          <button class="auth-submit" id="signup-submit" onclick="doAuth()" disabled>Create Account</button>
+          <div class="auth-footer">
+            Already have an account? <a onclick="switchTab('signin')">Sign in</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════ HOME PAGE -->
+    <div id="home" class="page">
+      <div style="position:relative; overflow:hidden;">
+        <div class="hero-bg-inner"></div>
+        <div class="app-nav">
+          <div class="nav-logo" onclick="showPage('home')">Med<span>Connect</span></div>
+          <div class="btn-icon">☰</div>
+        </div>
+        <div class="home-hero">
+          <div class="eyebrow">Your Health, Our Priority</div>
+          <h1>Select the Area Where<br>You're Having <em>Problems</em></h1>
+          <p>Tap any region of the body diagram to find and book the right specialist instantly.</p>
+        </div>
+        <div class="body-section">
+          <!-- BODY DIAGRAM -->
+          <div class="body-diagram-wrap">
+            <div class="body-hint">Tap a body region to find a specialist</div>
+            <div style="position:relative; display:inline-block;">
+              <svg id="body-svg" viewBox="0 0 420 520" width="300" height="370" xmlns="http://www.w3.org/2000/svg">
+                <!-- ── BODY OUTLINES ── -->
+                <ellipse cx="210" cy="52" rx="36" ry="42" class="body-outline"/>
+                <rect x="198" y="90" width="24" height="22" rx="8" class="body-outline"/>
+                <rect x="162" y="110" width="96" height="130" rx="18" class="body-outline"/>
+                <rect x="160" y="235" width="100" height="48" rx="14" class="body-outline"/>
+                <rect x="72" y="108" width="90" height="32" rx="14" class="body-outline"/>
+                <rect x="10" y="110" width="64" height="28" rx="12" class="body-outline"/>
+                <ellipse cx="10" cy="124" rx="14" ry="18" class="body-outline"/>
+                <rect x="258" y="108" width="90" height="32" rx="14" class="body-outline"/>
+                <rect x="346" y="110" width="64" height="28" rx="12" class="body-outline"/>
+                <ellipse cx="410" cy="124" rx="14" ry="18" class="body-outline"/>
+                <rect x="164" y="278" width="40" height="100" rx="14" class="body-outline"/>
+                <rect x="216" y="278" width="40" height="100" rx="14" class="body-outline"/>
+                <rect x="166" y="374" width="36" height="100" rx="12" class="body-outline"/>
+                <rect x="218" y="374" width="36" height="100" rx="12" class="body-outline"/>
+                <ellipse cx="182" cy="484" rx="20" ry="12" class="body-outline"/>
+                <ellipse cx="234" cy="484" rx="20" ry="12" class="body-outline"/>
+
+                <!-- ── CLICKABLE REGIONS ── -->
+                <ellipse cx="210" cy="46" rx="32" ry="36" class="body-part" data-specialist="Neurologist" data-label="🧠 Brain / Head" data-icon="🧠"/>
+                <ellipse cx="196" cy="42" rx="8" ry="6" class="body-part" data-specialist="Ophthalmologist" data-label="👁️ Eyes" data-icon="👁️"/>
+                <ellipse cx="224" cy="42" rx="8" ry="6" class="body-part" data-specialist="Ophthalmologist" data-label="👁️ Eyes" data-icon="👁️"/>
+                <rect x="197" y="90" width="26" height="22" rx="8" class="body-part" data-specialist="ENT Specialist" data-label="🦷 Throat / ENT" data-icon="🩺"/>
+                <ellipse cx="193" cy="148" rx="22" ry="22" class="body-part" data-specialist="Cardiologist" data-label="❤️ Heart" data-icon="❤️"/>
+                <ellipse cx="230" cy="148" rx="22" ry="22" class="body-part" data-specialist="Pulmonologist" data-label="🫁 Lungs" data-icon="🫁"/>
+                <ellipse cx="210" cy="195" rx="30" ry="24" class="body-part" data-specialist="Gastroenterologist" data-label="🍽️ Stomach / Abdomen" data-icon="🫀"/>
+                <ellipse cx="210" cy="245" rx="34" ry="18" class="body-part" data-specialist="Urologist" data-label="🩺 Pelvic / Urinary" data-icon="🩺"/>
+                <ellipse cx="155" cy="118" rx="16" ry="14" class="body-part" data-specialist="Orthopedic Surgeon" data-label="🦴 Left Shoulder" data-icon="🦴"/>
+                <ellipse cx="265" cy="118" rx="16" ry="14" class="body-part" data-specialist="Orthopedic Surgeon" data-label="🦴 Right Shoulder" data-icon="🦴"/>
+                <rect x="96" y="112" width="56" height="24" rx="10" class="body-part" data-specialist="Orthopedic Surgeon" data-label="💪 Left Upper Arm" data-icon="🦴"/>
+                <rect x="20" y="114" width="52" height="22" rx="10" class="body-part" data-specialist="Orthopedic Surgeon" data-label="🦾 Left Forearm" data-icon="🦴"/>
+                <rect x="268" y="112" width="56" height="24" rx="10" class="body-part" data-specialist="Orthopedic Surgeon" data-label="💪 Right Upper Arm" data-icon="🦴"/>
+                <rect x="348" y="114" width="52" height="22" rx="10" class="body-part" data-specialist="Orthopedic Surgeon" data-label="🦾 Right Forearm" data-icon="🦴"/>
+                <ellipse cx="182" cy="374" rx="18" ry="14" class="body-part" data-specialist="Orthopedic Surgeon" data-label="🦵 Left Knee" data-icon="🦴"/>
+                <ellipse cx="236" cy="374" rx="18" ry="14" class="body-part" data-specialist="Orthopedic Surgeon" data-label="🦵 Right Knee" data-icon="🦴"/>
+                <ellipse cx="210" cy="170" rx="42" ry="42" fill="transparent" stroke="transparent" class="body-part" style="stroke-width:0" data-specialist="Dermatologist" data-label="🧴 Skin" data-icon="🧴" opacity="0.01"/>
+              </svg>
+              <div class="body-tooltip" id="tooltip"></div>
+            </div>
+          </div>
+
+          <!-- LEGEND -->
+          <div class="body-legend">
+            <div class="legend-item" onclick="openSymptomModal('Cardiologist','❤️','Heart')">
+              <div class="legend-dot">❤️</div> Heart
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('Neurologist','🧠','Brain')">
+              <div class="legend-dot">🧠</div> Brain
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('Pulmonologist','🫁','Lungs')">
+              <div class="legend-dot">🫁</div> Lungs
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('Gastroenterologist','🍽️','Stomach')">
+              <div class="legend-dot">🍽️</div> Stomach
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('Ophthalmologist','👁️','Eyes')">
+              <div class="legend-dot">👁️</div> Eyes
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('ENT Specialist','🩺','Throat')">
+              <div class="legend-dot">🩺</div> Throat / ENT
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('Orthopedic Surgeon','🦴','Joints')">
+              <div class="legend-dot">🦴</div> Bones / Joints
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('Dermatologist','🧴','Skin')">
+              <div class="legend-dot">🧴</div> Skin
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('Urologist','🩺','Urinary')">
+              <div class="legend-dot">🩺</div> Urinary / Pelvic
+            </div>
+            <div class="legend-item" onclick="openSymptomModal('General Practitioner','🩺','General')">
+              <div class="legend-dot">🩺</div> General Health
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ BOOKING PAGE -->
+    <div id="booking" class="page">
+      <div class="app-nav">
+        <div class="nav-logo" onclick="showPage('home')">Med<span>Connect</span></div>
+        <div class="btn-icon" onclick="showPage('home')">←</div>
+      </div>
+      <div class="booking-container">
+        <div class="booking-header">
+          <div class="specialist-icon" id="booking-icon">❤️</div>
+          <div class="booking-header-text">
+            <h1 id="booking-title">Cardiologist Booking</h1>
+            <p>Select a date and available time slot. Our specialists have been verified and are accepting new patients.</p>
+            <div class="booking-badge">Available This Week</div>
+          </div>
+        </div>
+
+        <!-- Calendar -->
+        <div class="card">
+          <h3><span>📅</span> Select a Date</h3>
+          <div class="calendar-nav">
+            <button onclick="changeMonth(-1)">‹</button>
+            <span class="month-label" id="cal-month-label">April 2026</span>
+            <button onclick="changeMonth(1)">›</button>
+          </div>
+          <div class="calendar-grid" id="cal-grid"></div>
+        </div>
+
+        <!-- Slots -->
+        <div class="card">
+          <h3><span>🕐</span> Available Time Slots</h3>
+          <div class="slots-wrap">
+            <div class="slots-header" id="slots-header">Select a date above to view slots</div>
+            <div class="slots-grid" id="slots-grid"></div>
+          </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="card">
+          <h3><span>📋</span> Booking Summary</h3>
+          <div class="divider"></div>
+          <div class="info-row"><span class="label">Specialist</span><span class="value teal" id="sum-specialist">Cardiologist</span></div>
+          <div class="info-row" id="sum-symptom-row" style="display:none;"><span class="label">Symptom</span><span class="value" id="sum-symptom" style="color:var(--gold-light);">—</span></div>
+          <div class="info-row"><span class="label">Location</span><span class="value">MedConnect Clinic, Sydney</span></div>
+          <div class="info-row"><span class="label">Consultation</span><span class="value">In-person / Telehealth</span></div>
+          <div class="info-row"><span class="label">Date</span><span class="value" id="sum-date">—</span></div>
+          <div class="info-row"><span class="label">Time</span><span class="value" id="sum-time">—</span></div>
+          <div class="divider"></div>
+          <div class="info-row"><span class="label">Medicare Rebate</span><span class="value">Available</span></div>
+          <div class="info-row" style="font-size:0.85rem;"><span class="label">Consultation Fee</span><span class="value" style="color:var(--gold-light);">$180</span></div>
+          <button class="confirm-btn" id="confirm-btn" onclick="confirmBooking()" disabled>Confirm Appointment</button>
+        </div>
+
+        <!-- What to Bring -->
+        <div class="card">
+          <h3><span>ℹ️</span> What to Bring</h3>
+          <p style="font-size:0.76rem; color:var(--text-muted); line-height:1.8;">
+            • Valid photo ID &amp; Medicare card<br>
+            • Referral letter (if applicable)<br>
+            • List of current medications<br>
+            • Previous test results or scans<br>
+            • Health insurance details
+          </p>
+        </div>
+
+        <div class="back-btn-wrap">
+          <button class="btn-outline" onclick="showPage('home')">← Back to Body Map</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /phone-screen -->
+
+  <!-- Home indicator -->
+  <div class="home-indicator">
+    <div class="home-indicator-bar"></div>
+  </div>
+
+</div><!-- /phone-frame -->
+
+<script>
+// ─── AUTH ───────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('tab-signin').classList.toggle('active', tab === 'signin');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  document.getElementById('panel-signin').classList.toggle('active', tab === 'signin');
+  document.getElementById('panel-signup').classList.toggle('active', tab === 'signup');
+}
+
+function checkSigninReady() {
+  const email = document.getElementById('signin-email').value.trim();
+  const pass = document.getElementById('signin-password').value;
+  document.getElementById('signin-submit').disabled = !(email.length > 0 || pass.length > 0);
+}
+
+function checkSignupReady() {
+  const first = document.getElementById('signup-first').value.trim();
+  const last = document.getElementById('signup-last').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass = document.getElementById('signup-password').value;
+  document.getElementById('signup-submit').disabled = !(first.length > 0 || last.length > 0 || email.length > 0 || pass.length > 0);
+}
+
+function authWithGoogle() { showPage('home'); }
+function doAuth() { showPage('home'); }
+
+// ─── PAGE ROUTING ───────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById(id);
+  page.classList.add('active');
+  page.scrollTop = 0;
+}
+
+// ─── BODY SVG INTERACTIONS ───────────────────────────────────────
+const tooltip = document.getElementById('tooltip');
+const svgEl = document.getElementById('body-svg');
+
+svgEl.querySelectorAll('.body-part').forEach(part => {
+  part.addEventListener('mouseenter', e => {
+    tooltip.textContent = part.dataset.label;
+    tooltip.style.opacity = '1';
+  });
+  part.addEventListener('mousemove', e => {
+    const svgRect = svgEl.getBoundingClientRect();
+    tooltip.style.left = (e.clientX - svgRect.left + 10) + 'px';
+    tooltip.style.top = (e.clientY - svgRect.top - 36) + 'px';
+  });
+  part.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+  part.addEventListener('click', () => {
+    const specialist = part.dataset.specialist;
+    const icon = part.dataset.icon;
+    const label = part.dataset.label.replace(/^.{2}\s/, '');
+    openSymptomModal(specialist, icon, label);
+  });
+});
+
+// ─── SYMPTOM MODAL ────────────────────────────────────────────────
+const symptomOptions = [
+  { icon: '🤕', label: 'Pain or Aching' },
+  { icon: '🔥', label: 'Burning Sensation' },
+  { icon: '😣', label: 'Itching or Irritation' },
+  { icon: '🫀', label: 'Swelling or Inflammation' },
+  { icon: '🦾', label: 'Trouble Moving' },
+  { icon: '🥶', label: 'Numbness or Tingling' },
+  { icon: '💧', label: 'Discharge or Bleeding' },
+  { icon: '😴', label: 'Weakness or Fatigue' },
+  { icon: '🌡️', label: 'Fever or Chills' },
+  { icon: '💢', label: 'Stiffness or Tension' },
+  { icon: '🫁', label: 'Difficulty Breathing' },
+  { icon: '🤢', label: 'Nausea or Discomfort' },
+];
+
+let pendingSpecialist = null, pendingIcon = null, pendingLabel = null, selectedSymptom = null;
+
+function openSymptomModal(specialist, icon, label) {
+  pendingSpecialist = specialist; pendingIcon = icon; pendingLabel = label;
+  selectedSymptom = null;
+  document.getElementById('sym-icon').textContent = icon;
+  document.getElementById('sym-title').textContent = label;
+  document.getElementById('sym-continue-btn').disabled = true;
+  const grid = document.getElementById('symptom-grid');
+  grid.innerHTML = '';
+  symptomOptions.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'symptom-btn';
+    btn.innerHTML = `<span class="s-icon">${opt.icon}</span>${opt.label}`;
+    btn.addEventListener('click', () => {
+      grid.querySelectorAll('.symptom-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedSymptom = opt.label;
+      document.getElementById('sym-continue-btn').disabled = false;
+    });
+    grid.appendChild(btn);
+  });
+  document.getElementById('symptom-overlay').classList.add('show');
+}
+
+function closeSymptomModal() { document.getElementById('symptom-overlay').classList.remove('show'); }
+function continueToBooking() { closeSymptomModal(); gotoBooking(pendingSpecialist, pendingIcon, pendingLabel, selectedSymptom); }
+
+let selectedDate = null, selectedTime = null, calYear = 2026, calMonth = 3;
+const availableDayOffsets = [1,2,4,5,7,8,10,11,12];
+
+function gotoBooking(specialist, icon, bodyPart, symptom) {
+  document.getElementById('booking-icon').textContent = icon;
+  document.getElementById('booking-title').textContent = `${specialist} Booking`;
+  document.getElementById('sum-specialist').textContent = specialist;
+  const symptomRow = document.getElementById('sum-symptom-row');
+  const symptomVal = document.getElementById('sum-symptom');
+  if (symptom && symptomRow && symptomVal) {
+    symptomVal.textContent = symptom; symptomRow.style.display = 'flex';
+  } else if (symptomRow) { symptomRow.style.display = 'none'; }
+  selectedDate = null; selectedTime = null;
+  document.getElementById('sum-date').textContent = '—';
+  document.getElementById('sum-time').textContent = '—';
+  document.getElementById('confirm-btn').disabled = true;
+  document.getElementById('slots-grid').innerHTML = '';
+  document.getElementById('slots-header').textContent = 'Select a date above to view slots';
+  renderCalendar();
+  showPage('booking');
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('cal-grid');
+  const label = document.getElementById('cal-month-label');
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  label.textContent = `${months[calMonth]} ${calYear}`;
+  grid.innerHTML = '';
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-day-label'; el.textContent = d; grid.appendChild(el);
+  });
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = new Date();
+  const todayDate = today.getDate(), todayMonth = today.getMonth(), todayYear = today.getFullYear();
+  for(let i = 0; i < firstDay; i++) {
+    const el = document.createElement('div'); el.className = 'cal-day empty'; grid.appendChild(el);
+  }
+  const availDates = new Set();
+  const base = new Date(todayYear, todayMonth, todayDate);
+  availableDayOffsets.forEach(off => {
+    const d = new Date(base); d.setDate(base.getDate() + off);
+    if(d.getFullYear() === calYear && d.getMonth() === calMonth) availDates.add(d.getDate());
+  });
+  for(let day = 1; day <= daysInMonth; day++) {
+    const el = document.createElement('div'); el.className = 'cal-day'; el.textContent = day;
+    const isToday = (day === todayDate && calMonth === todayMonth && calYear === todayYear);
+    const isPast = new Date(calYear, calMonth, day) < new Date(todayYear, todayMonth, todayDate);
+    if(isToday) el.classList.add('today');
+    if(isPast) el.classList.add('past');
+    else if(availDates.has(day)) el.classList.add('available');
+    if(!isPast && availDates.has(day)) el.addEventListener('click', () => selectDate(day, el));
+    grid.appendChild(el);
+  }
+}
+
+function selectDate(day, el) {
+  document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('selected'));
+  el.classList.add('selected');
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const d = new Date(calYear, calMonth, day);
+  selectedDate = `${days[d.getDay()]}, ${day} ${months[calMonth]} ${calYear}`;
+  document.getElementById('sum-date').textContent = selectedDate;
+  selectedTime = null;
+  document.getElementById('sum-time').textContent = '—';
+  document.getElementById('confirm-btn').disabled = true;
+  renderSlots(day);
+}
+
+function renderSlots(day) {
+  const grid = document.getElementById('slots-grid');
+  const header = document.getElementById('slots-header');
+  grid.innerHTML = '';
+  header.textContent = `Available slots for ${day} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][calMonth]}`;
+  const allSlots = ['9:00 AM','9:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM','1:00 PM','1:30 PM','2:00 PM','2:30 PM','3:00 PM','3:30 PM'];
+  const bookedIdxs = [1, 4, 7];
+  allSlots.forEach((time, i) => {
+    const el = document.createElement('div'); el.className = 'slot';
+    if(bookedIdxs.includes(i)) { el.classList.add('booked'); el.textContent = time + ' ✕'; }
+    else { el.textContent = time; el.addEventListener('click', () => selectSlot(time, el)); }
+    grid.appendChild(el);
+  });
+}
+
+function selectSlot(time, el) {
+  document.querySelectorAll('.slot').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected'); selectedTime = time;
+  document.getElementById('sum-time').textContent = time;
+  document.getElementById('confirm-btn').disabled = false;
+}
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if(calMonth > 11) { calMonth = 0; calYear++; }
+  if(calMonth < 0) { calMonth = 11; calYear--; }
+  selectedDate = null; selectedTime = null;
+  document.getElementById('sum-date').textContent = '—';
+  document.getElementById('sum-time').textContent = '—';
+  document.getElementById('confirm-btn').disabled = true;
+  document.getElementById('slots-grid').innerHTML = '';
+  document.getElementById('slots-header').textContent = 'Select a date above to view slots';
+  renderCalendar();
+}
+
+function confirmBooking() {
+  const specialist = document.getElementById('sum-specialist').textContent;
+  const msg = `Your ${specialist} appointment on ${selectedDate} at ${selectedTime} has been confirmed. You'll receive a reminder 24 hours before.`;
+  document.getElementById('overlay-msg').textContent = msg;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeOverlay() { document.getElementById('overlay').classList.remove('show'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+renderCalendar();
+</script>
+</body>
+</html>
